@@ -1,5 +1,9 @@
 :root {
   color-scheme: light dark;
+  --border: light-dark(#8a8f98, #7d828c);
+  --accent: light-dark(#1d4ed8, #8ab4ff);
+  --on-accent: light-dark(#fff, #10131a);
+  --error: light-dark(#b42318, #ff9a90);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
@@ -8,8 +12,84 @@ body {
   margin: 0;
 }
 
+header,
 main {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem;
+  padding: 1.5rem;
+}
+
+header,
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+header {
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.account span {
+  overflow-wrap: anywhere;
+}
+
+.auth {
+  max-width: 22rem;
+  margin: 2rem auto;
+}
+
+form,
+label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+form {
+  gap: 1rem;
+}
+
+form p {
+  margin: 0;
+}
+
+input,
+button {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button[type='submit'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+[role='alert'] {
+  color: var(--error);
 }
