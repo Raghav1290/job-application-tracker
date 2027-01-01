@@ -15,6 +15,8 @@ public class JobApplication
 {
     public int Id { get; set; }
 
+    public required string UserId { get; set; }
+
     [MaxLength(200)]
     public required string Company { get; set; }
 

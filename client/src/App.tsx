@@ -1,46 +1,62 @@
 import { useEffect, useState } from 'react'
+import { getCurrentUser, logOut, type User } from './api'
+import AuthForm from './AuthForm'
 
-type Status = { databaseConnected: boolean; applicationCount: number | null }
-
-type View =
-  | { kind: 'loading' }
-  | { kind: 'api-down' }
-  | { kind: 'loaded'; status: Status }
-
-async function fetchStatus(signal: AbortSignal): Promise<Status> {
-  const response = await fetch('/api/status', { signal })
-  // 503 is an expected answer: the API is up, but its database is not.
-  if (!response.ok && response.status !== 503) {
-    throw new Error(`Unexpected response: ${response.status}`)
-  }
-  return response.json()
-}
-
-function message(view: View): string {
-  if (view.kind === 'loading') return 'Checking the connection…'
-  if (view.kind === 'api-down') return 'The API is not responding. Check that the server is running.'
-  if (!view.status.databaseConnected) return 'The API is running, but it cannot read from the database.'
-  const count = view.status.applicationCount ?? 0
-  return `Connected. ${count} ${count === 1 ? 'application' : 'applications'} saved.`
-}
+type Session = { kind: 'loading' } | { kind: 'unavailable' } | { kind: 'ready'; user: User | null }
 
 export default function App() {
-  const [view, setView] = useState<View>({ kind: 'loading' })
+  const [session, setSession] = useState<Session>({ kind: 'loading' })
+  const [logOutError, setLogOutError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchStatus(controller.signal)
-      .then((status) => setView({ kind: 'loaded', status }))
+    getCurrentUser(controller.signal)
+      .then((user) => setSession({ kind: 'ready', user }))
       .catch(() => {
-        if (!controller.signal.aborted) setView({ kind: 'api-down' })
+        if (!controller.signal.aborted) setSession({ kind: 'unavailable' })
       })
     return () => controller.abort()
   }, [])
 
+  async function handleLogOut() {
+    setLogOutError(null)
+    try {
+      await logOut()
+      setSession({ kind: 'ready', user: null })
+    } catch (reason) {
+      // Stay on this screen: the user is still logged in and needs to know.
+      setLogOutError((reason as Error).message)
+    }
+  }
+
+  const user = session.kind === 'ready' ? session.user : null
+
   return (
-    <main>
-      <h1>Job Application Tracker</h1>
-      <p role="status">{message(view)}</p>
-    </main>
+    <>
+      <header>
+        <h1>Job Application Tracker</h1>
+        {user && (
+          <div className="account">
+            <span>{user.email}</span>
+            <button type="button" onClick={handleLogOut}>
+              Log out
+            </button>
+          </div>
+        )}
+      </header>
+      <main>
+        {logOutError && <p role="alert">{logOutError}</p>}
+        {session.kind === 'loading' && <p role="status">Loading…</p>}
+        {session.kind === 'unavailable' && (
+          <p role="alert">The server is not responding. Please try again shortly.</p>
+        )}
+        {session.kind === 'ready' &&
+          (user ? (
+            <p>You're logged in. Adding applications comes next.</p>
+          ) : (
+            <AuthForm onSignedIn={(signedIn) => setSession({ kind: 'ready', user: signedIn })} />
+          ))}
+      </main>
+    </>
   )
 }
